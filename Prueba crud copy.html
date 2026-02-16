@@ -1,0 +1,1675 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comestibles Italo SGI - Dinámico</title>
+    <link rel="icon" type="image/png" href="logo.png">
+
+    <!-- Librerías -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <link
+        href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Inter:wght@300;400;600&display=swap"
+        rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        tech: ['Rajdhani', 'sans-serif'],
+                    },
+                    colors: {
+                        cyber: {
+                            base: '#F8FAFC',
+                            panel: '#FFFFFF',
+                            primary: '#0ea5e9', // Azul tecnológico
+                            secondary: '#8b5cf6',
+                            accent: '#ef4444',
+                            success: '#10b981',
+                            text: '#1e293b',
+                            muted: '#64748b',
+                        }
+                    },
+                    backgroundImage: {
+                        'gradient-radial': 'radial-gradient(var(--tw-gradient-stops))',
+                    },
+                    boxShadow: {
+                        'neon-blue': '0 0 25px rgba(14, 165, 233, 0.25), 0 0 50px rgba(14, 165, 233, 0.1)',
+                        'glass': '0 8px 32px 0 rgba(30, 41, 59, 0.05)',
+                    },
+                    animation: {
+                        'spin-slow': 'spin 30s linear infinite',
+                        'pulse-fast': 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'scanline': 'scanline 8s linear infinite',
+                        'fade-in-up': 'fadeInUp 0.4s ease-out forwards',
+                    },
+                    keyframes: {
+                        scanline: {
+                            '0%': { transform: 'translateY(-100%)' },
+                            '100%': { transform: 'translateY(100vh)' }
+                        },
+                        fadeInUp: {
+                            '0%': { opacity: '0', transform: 'translateY(10px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' }
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        body {
+            background-color: #F1F5F9;
+            color: #1e293b;
+            overflow: hidden;
+        }
+
+        .perspective-grid {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background-image: linear-gradient(rgba(14, 165, 233, 0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(14, 165, 233, 0.05) 1px, transparent 1px);
+            background-size: 50px 50px;
+            transform: perspective(500px) rotateX(60deg) scale(2) translateY(-100px);
+            opacity: 0.6;
+            z-index: -2;
+            animation: gridMove 20s linear infinite;
+        }
+
+        @keyframes gridMove {
+            0% {
+                background-position: 0 0;
+            }
+
+            100% {
+                background-position: 0 50px;
+            }
+        }
+
+        .vignette {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: radial-gradient(circle at center, transparent 40%, rgba(203, 213, 225, 0.4) 100%);
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        .holo-panel {
+            background: rgba(255, 255, 255, 0.75);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cyber-scroll::-webkit-scrollbar {
+            width: 5px;
+            height: 5px;
+        }
+
+        .cyber-scroll::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+
+        .cyber-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+
+        .cyber-scroll::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* Estilos Tarjeta Módulo */
+        .submodule-card {
+            background: #FFFFFF;
+            border-radius: 0.5rem;
+            position: relative;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.02);
+            border: 1px solid rgba(226, 232, 240, 0.8);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-height: 120px;
+            overflow: hidden;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .submodule-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px -5px var(--card-shadow-color, rgba(14, 165, 233, 0.2));
+            border-color: var(--card-border-color, rgba(14, 165, 233, 0.5));
+        }
+
+        .submodule-card:hover h3,
+        .submodule-card:hover .icon-hover {
+            color: var(--hover-color, #0ea5e9) !important;
+        }
+
+        .card-shine {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom, transparent, var(--shine-color, rgba(255, 255, 255, 0.4)), transparent);
+            transform: translateY(-100%);
+            transition: none;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .submodule-card:hover .card-shine {
+            animation: scanline-card 1s linear infinite;
+            opacity: 1;
+        }
+
+        @keyframes scanline-card {
+            0% {
+                transform: translateY(-100%);
+            }
+
+            100% {
+                transform: translateY(100%);
+            }
+        }
+
+        /* Estilos Tabla CRUD */
+        .crud-table th {
+            background-color: #f8fafc;
+            color: #64748b;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 0.05em;
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .crud-table td {
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid #f1f5f9;
+            font-size: 0.875rem;
+            color: #334155;
+        }
+
+        .crud-table tr:hover td {
+            background-color: #f8fafc;
+        }
+    </style>
+</head>
+
+<body class="font-sans antialiased text-slate-800 selection:bg-cyber-primary selection:text-white">
+
+    <div class="perspective-grid"></div>
+    <div class="vignette"></div>
+
+    <!-- PANTALLA DE CARGA INICIAL -->
+    <div id="app-loading"
+        class="fixed inset-0 z-[100] bg-slate-100 flex flex-col items-center justify-center transition-opacity duration-500">
+        <div class="w-16 h-16 border-4 border-cyber-primary border-t-transparent rounded-full animate-spin mb-4"></div>
+        <h2 class="text-xl font-tech font-bold text-slate-700 animate-pulse">SINCRONIZANDO CON BASE DE DATOS...</h2>
+        <p class="text-sm text-slate-500 mt-2">Cargando documentos desde Google Sheets</p>
+    </div>
+
+    <div class="flex h-screen w-full relative z-10">
+
+        <!-- SIDEBAR -->
+        <aside
+            class="w-20 lg:w-64 holo-panel flex flex-col border-r border-slate-200 z-50 transition-all duration-300 group bg-white/80">
+            <div
+                class="h-20 flex items-center justify-center lg:justify-start lg:px-6 border-b border-slate-200 relative">
+                <div class="w-10 h-10 flex items-center justify-center relative z-10">
+                    <img src="logo.png"
+                        onerror="this.src='https://www.comestiblesitalo.com/wp-content/uploads/2021/08/logo-italo-1.png'"
+                        alt="Italo Logo" class="w-full h-full object-contain">
+                </div>
+                <div class="ml-3 hidden lg:block relative z-10">
+                    <h1 class="font-tech font-bold text-lg tracking-wider text-slate-800 leading-tight">Comestibles
+                        Italo</h1>
+                    <p class="text-[10px] text-slate-400 uppercase tracking-widest">Sección de Tecnología</p>
+                </div>
+            </div>
+
+            <nav class="flex-1 py-6 flex flex-col gap-2 px-3">
+                <button onclick="goHome()"
+                    class="flex items-center gap-4 px-3 py-3 rounded-lg text-slate-500 hover:text-cyber-primary hover:bg-slate-50 transition-all group/btn relative overflow-hidden">
+                    <i data-lucide="layout-grid" class="w-6 h-6 group-hover/btn:scale-110 transition-transform"></i>
+                    <span class="hidden lg:block font-tech tracking-wide font-medium">Dashboard Central</span>
+                    <div
+                        class="absolute left-0 top-0 bottom-0 w-1 bg-cyber-primary opacity-0 group-hover/btn:opacity-100 transition-opacity">
+                    </div>
+                </button>
+
+                <!-- BOTÓN CRUD -->
+                <button onclick="openCrudView()"
+                    class="flex items-center gap-4 px-3 py-3 rounded-lg text-slate-500 hover:text-cyber-secondary hover:bg-slate-50 transition-all group/btn relative overflow-hidden">
+                    <i data-lucide="database"
+                        class="w-6 h-6 group-hover/btn:scale-110 transition-transform text-cyber-secondary"></i>
+                    <span class="hidden lg:block font-tech tracking-wide font-medium text-slate-700">Gestión Base de
+                        Datos</span>
+                    <div
+                        class="absolute left-0 top-0 bottom-0 w-1 bg-cyber-secondary opacity-0 group-hover/btn:opacity-100 transition-opacity">
+                    </div>
+                </button>
+
+                <!-- BOTÓN TABLERO GERENCIAL (AÑADIDO) -->
+                <button onclick="openStatsView()"
+                    class="flex items-center gap-4 px-3 py-3 rounded-lg text-slate-500 hover:text-cyber-accent hover:bg-slate-50 transition-all group/btn relative overflow-hidden">
+                    <i data-lucide="bar-chart-2"
+                        class="w-6 h-6 group-hover/btn:scale-110 transition-transform text-cyber-accent"></i>
+                    <span class="hidden lg:block font-tech tracking-wide font-medium text-slate-700">Tablero
+                        Gerencial</span>
+                    <div
+                        class="absolute left-0 top-0 bottom-0 w-1 bg-cyber-accent opacity-0 group-hover/btn:opacity-100 transition-opacity">
+                    </div>
+                </button>
+
+                <div class="h-px bg-slate-200 my-2 mx-2"></div>
+                <div class="px-3 mb-2 hidden lg:block text-[10px] text-slate-400 uppercase tracking-widest font-bold">
+                    Tipos de Documento</div>
+                <div class="flex flex-col gap-3 px-1" id="sidebar-legend-list"></div>
+            </nav>
+
+            <div class="p-4 border-t border-slate-200 bg-slate-50/50">
+                <div class="flex items-center gap-3">
+                    <div class="relative">
+                        <div
+                            class="w-10 h-10 rounded-full bg-white border border-slate-300 flex items-center justify-center text-slate-400 shadow-sm">
+                            <i data-lucide="user" class="w-5 h-5"></i>
+                        </div>
+                        <div
+                            class="absolute bottom-0 right-0 w-3 h-3 bg-cyber-success rounded-full border-2 border-white shadow-sm">
+                        </div>
+                    </div>
+                    <div class="hidden lg:block">
+                        <div class="text-sm font-bold text-slate-700 font-tech">Admin User</div>
+                        <div class="text-xs text-cyber-primary font-medium">Online • Nivel 1</div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- MAIN CONTENT -->
+        <main class="flex-1 flex flex-col relative overflow-hidden">
+
+            <!-- TOP BAR -->
+            <header
+                class="h-20 holo-panel border-b border-slate-200 flex items-center justify-between px-8 z-40 bg-white/60">
+                <div class="flex items-center gap-3 text-sm font-tech tracking-wide">
+                    <span class="text-slate-400">SISTEMA</span>
+                    <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+                    <span id="crumb-home" class="text-cyber-primary font-bold cursor-pointer hover:underline"
+                        onclick="goHome()">INICIO</span>
+
+                    <div id="crumb-module-container" class="hidden flex items-center gap-3">
+                        <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+                        <span id="crumb-module" class="text-slate-800 font-bold uppercase">MÓDULO</span>
+                    </div>
+                    <div id="crumb-process-container" class="hidden flex items-center gap-3">
+                        <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+                        <span id="crumb-process"
+                            class="text-slate-600 border border-slate-300 px-2 py-0.5 rounded text-xs bg-white shadow-sm">PROCESO</span>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-4">
+                    <div class="relative hidden md:flex items-center gap-2">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-2.5"></i>
+                        <input id="searchInput" type="text" placeholder="Buscar documento o código..."
+                            onkeypress="handleSearch(event)"
+                            class="bg-white border border-slate-300 rounded-full py-2 pl-10 pr-4 text-sm text-slate-700 focus:outline-none focus:border-cyber-primary focus:ring-1 focus:ring-cyber-primary w-64 font-tech transition-all shadow-sm">
+                        <div id="search-nav" class="hidden flex items-center gap-1 ml-2">
+                            <button onclick="navSearch(-1)"
+                                class="p-1 rounded-full hover:bg-slate-200 text-slate-600 border border-slate-300"
+                                title="Anterior"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+                            <span id="search-counter" class="text-xs font-mono font-bold text-slate-600 px-1">0/0</span>
+                            <button onclick="navSearch(1)"
+                                class="p-1 rounded-full hover:bg-slate-200 text-slate-600 border border-slate-300"
+                                title="Siguiente"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+                        </div>
+                    </div>
+                    <button
+                        class="w-10 h-10 rounded-full border border-slate-300 bg-white flex items-center justify-center text-slate-500 hover:border-cyber-primary hover:text-cyber-primary hover:shadow-md transition-all relative">
+                        <i data-lucide="bell" class="w-5 h-5"></i>
+                        <span class="absolute top-2 right-2 w-2 h-2 bg-cyber-accent rounded-full animate-pulse"></span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- CANVAS AREA -->
+            <div class="flex-1 relative cyber-scroll overflow-y-auto p-0">
+
+                <!-- VIEW 1: HOME REACTOR -->
+                <div id="view-home"
+                    class="absolute inset-0 flex items-center justify-center transition-all duration-700 z-30">
+                    <div
+                        class="relative w-[800px] h-[800px] flex items-center justify-center perspective-container group/system scale-[0.65] sm:scale-[0.75] md:scale-[0.85] lg:scale-[0.9] xl:scale-100 transition-transform duration-500">
+                        <div class="absolute inset-0 border border-cyber-primary/30 rounded-full animate-spin-slow">
+                        </div>
+                        <div class="absolute inset-[100px] border border-cyber-secondary/30 rounded-full animate-spin-slow"
+                            style="animation-direction: reverse;"></div>
+                        <div
+                            class="absolute inset-[200px] border border-slate-300 rounded-full border-dashed animate-spin-slow duration-[30s]">
+                        </div>
+                        <div
+                            class="relative z-20 w-64 h-64 rounded-full bg-white flex flex-col items-center justify-center cursor-default z-50 transition-all border border-cyber-primary/20 shadow-neon-blue">
+                            <img src="logo.png"
+                                onerror="this.src='https://www.comestiblesitalo.com/wp-content/uploads/2021/08/logo-italo-1.png'"
+                                alt="Italo Logo" class="w-32 mb-4 object-contain">
+                            <div class="w-16 h-px bg-slate-300 mb-3"></div>
+                            <div class="text-center">
+                                <p class="text-xs text-slate-600 font-bold leading-relaxed tracking-wide">SGI</p>
+                            </div>
+                        </div>
+                        <div id="orbit-container" class="absolute inset-0 pointer-events-none"></div>
+                    </div>
+                </div>
+
+                <!-- VIEW 2: MODULE DASHBOARD -->
+                <div id="view-submodules"
+                    class="absolute inset-0 p-8 lg:p-12 opacity-0 pointer-events-none transition-all duration-500 transform translate-y-10 scale-95 z-20">
+                    <div class="max-w-7xl mx-auto">
+                        <div class="flex items-end justify-between mb-10 border-b border-slate-200 pb-6">
+                            <div class="flex items-center gap-6">
+                                <div id="module-big-icon"
+                                    class="w-16 h-16 rounded-2xl bg-white border border-slate-100 flex items-center justify-center shadow-lg text-cyber-primary">
+                                </div>
+                                <div>
+                                    <div class="flex items-center gap-3 mb-2">
+                                        <span id="module-badge"
+                                            class="px-2 py-0.5 rounded bg-sky-100 text-sky-600 text-[10px] font-bold uppercase tracking-widest border border-sky-200">ACTIVE
+                                            MODULE</span>
+                                        <div class="h-px w-16 bg-sky-200"></div>
+                                    </div>
+                                    <h2 id="module-title" class="text-4xl font-tech font-bold tracking-wide uppercase">
+                                        NÓMINA</h2>
+                                </div>
+                            </div>
+                            <div class="text-right hidden sm:block">
+                                <div class="text-[10px] text-slate-400 uppercase tracking-widest mb-1 font-bold">STATUS
+                                    DEL SISTEMA</div>
+                                <div
+                                    class="font-mono text-green-500 text-sm font-bold bg-green-50 px-2 py-1 rounded inline-block">
+                                    100% OPERATIVO</div>
+                            </div>
+                        </div>
+                        <div id="submodules-grid"
+                            class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6"></div>
+                    </div>
+                </div>
+
+                <!-- VIEW 3: DATA STREAM (DIAGRAM) -->
+                <div id="view-diagram"
+                    class="absolute inset-0 p-8 lg:p-12 opacity-0 pointer-events-none transition-all duration-500 transform translate-x-20 z-40 bg-white/90 backdrop-blur-xl">
+                    <div class="max-w-full h-full flex flex-col">
+                        <div class="flex justify-between items-center mb-8">
+                            <div>
+                                <h3 id="diagram-title"
+                                    class="text-2xl font-tech font-bold text-slate-800 uppercase tracking-widest border-l-4 border-cyber-accent pl-4">
+                                    Proceso Detallado</h3>
+                            </div>
+                            <button onclick="goBackToSubmodules()"
+                                class="px-4 py-2 border border-slate-300 text-slate-600 font-tech hover:bg-slate-100 hover:text-cyber-primary hover:border-cyber-primary transition uppercase text-sm tracking-wider flex items-center gap-2 rounded bg-white shadow-sm">
+                                <i data-lucide="arrow-left" class="w-4 h-4"></i> Retornar
+                            </button>
+                        </div>
+                        <div
+                            class="flex-1 border border-slate-200 bg-slate-50 rounded-lg relative overflow-auto p-10 cyber-scroll overflow-auto shadow-inner">
+                            <div class="absolute inset-0 opacity-40"
+                                style="background-image: radial-gradient(#cbd5e1 1px, transparent 1px); background-size: 20px 20px;">
+                            </div>
+                            <div id="diagram-canvas" class="relative z-10 w-full flex justify-center items-start gap-8">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VIEW 4: CRUD PANEL -->
+                <div id="view-crud"
+                    class="absolute inset-0 p-8 lg:p-12 opacity-0 pointer-events-none transition-all duration-500 transform -translate-y-10 scale-95 z-20 bg-slate-50">
+                    <div class="max-w-7xl mx-auto h-full flex flex-col">
+                        <div class="flex justify-between items-end mb-6 border-b border-slate-200 pb-4">
+                            <div>
+                                <h2
+                                    class="text-3xl font-tech font-bold text-slate-800 uppercase tracking-widest flex items-center gap-3">
+                                    <i data-lucide="database" class="w-8 h-8 text-cyber-secondary"></i>
+                                    Gestión de Datos
+                                </h2>
+                                <p class="text-sm text-slate-500 mt-1">Administración de registros en Google Sheets</p>
+                            </div>
+                            <div class="flex gap-2">
+                                <button onclick="loadCrudData()"
+                                    class="px-4 py-2 bg-white border border-slate-300 text-slate-600 rounded hover:bg-slate-100 flex items-center gap-2 shadow-sm font-bold text-xs uppercase tracking-wider">
+                                    <i data-lucide="refresh-cw" class="w-4 h-4"></i> Recargar
+                                </button>
+                                <button onclick="showCreateModal()"
+                                    class="px-4 py-2 bg-cyber-primary text-white rounded hover:bg-sky-600 flex items-center gap-2 shadow-lg shadow-sky-200 font-bold text-xs uppercase tracking-wider">
+                                    <i data-lucide="plus" class="w-4 h-4"></i> Nuevo Registro
+                                </button>
+                            </div>
+                        </div>
+                        <div
+                            class="flex-1 bg-white border border-slate-200 rounded-xl shadow-sm overflow-hidden flex flex-col">
+                            <div class="p-2 border-b border-slate-100 bg-slate-50/50 flex justify-between items-center">
+                                <span id="crud-status" class="text-xs font-bold text-slate-400 px-2">Esperando
+                                    acción...</span>
+                                <input type="text" id="crud-search" onkeyup="searchTable()"
+                                    placeholder="Filtrar datos..."
+                                    class="text-xs p-2 border border-slate-300 rounded w-64 focus:outline-none focus:border-cyber-secondary">
+                            </div>
+                            <div class="flex-1 overflow-auto cyber-scroll relative">
+                                <div id="crud-loader"
+                                    class="absolute inset-0 bg-white/80 z-20 flex items-center justify-center backdrop-blur-sm hidden">
+                                    <div class="flex flex-col items-center">
+                                        <div
+                                            class="w-10 h-10 border-4 border-cyber-secondary border-t-transparent rounded-full animate-spin">
+                                        </div>
+                                        <p class="mt-4 text-sm font-bold text-cyber-secondary animate-pulse">
+                                            Procesando...</p>
+                                    </div>
+                                </div>
+                                <table class="w-full text-left border-collapse crud-table">
+                                    <thead class="bg-slate-50 sticky top-0 z-10 shadow-sm" id="crud-table-head"></thead>
+                                    <tbody id="crud-table-body"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- VIEW 5: STATS DASHBOARD (AÑADIDO) -->
+                <div id="view-stats"
+                    class="absolute inset-0 p-8 lg:p-12 opacity-0 pointer-events-none transition-all duration-500 transform translate-x-20 bg-slate-50 overflow-y-auto cyber-scroll z-20">
+                    <div class="max-w-7xl mx-auto pb-10">
+                        <div class="flex justify-between items-end mb-8 border-b border-slate-200 pb-6">
+                            <div>
+                                <h2
+                                    class="text-3xl font-tech font-bold text-slate-800 uppercase flex items-center gap-3">
+                                    <i data-lucide="pie-chart" class="w-8 h-8 text-cyber-accent"></i> Tablero Gerencial
+                                </h2>
+                                <p class="text-sm text-slate-500 mt-1">Estado en tiempo real del SGI</p>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-xs font-bold text-slate-400 uppercase">Documentos Totales</p>
+                                <p id="total-docs-badge" class="text-4xl font-tech font-bold text-cyber-primary">0</p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                            <div
+                                class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex flex-col h-[500px]">
+                                <h3
+                                    class="text-xs font-bold text-slate-500 uppercase mb-4 border-l-4 border-red-500 pl-2">
+                                    Vigencia Documental</h3>
+                                <div class="flex-1 relative min-h-0"><canvas id="chartStatus"></canvas></div>
+                            </div>
+                            <div
+                                class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex flex-col h-[500px]">
+                                <h3
+                                    class="text-xs font-bold text-slate-500 uppercase mb-4 border-l-4 border-purple-500 pl-2">
+                                    Estado de Publicación</h3>
+                                <div class="flex-1 relative min-h-0"><canvas id="chartPublication"></canvas></div>
+                            </div>
+                            <div
+                                class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex flex-col h-[700px] md:col-span-2">
+                                <h3
+                                    class="text-xs font-bold text-slate-500 uppercase mb-4 border-l-4 border-blue-500 pl-2">
+                                    Distribución de Documentos por Tipo</h3>
+                                <div class="flex-1 relative"><canvas id="chartTypes"></canvas></div>
+                            </div>
+                            <div
+                                class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex flex-col h-80 md:col-span-2">
+                                <h3
+                                    class="text-xs font-bold text-slate-500 uppercase mb-4 border-l-4 border-purple-500 pl-2">
+                                    Evolución Anual</h3>
+                                <div class="flex-1 relative"><canvas id="chartEvolution"></canvas></div>
+                            </div>
+                        </div>
+
+                        <!-- TABLA RESUMEN -->
+                        <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden mb-8">
+                            <div class="px-6 py-4 border-b border-slate-200 bg-slate-50">
+                                <h3 class="font-bold text-slate-700 font-tech uppercase text-sm">Resumen Detallado</h3>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left text-sm">
+                                    <thead>
+                                        <tr class="bg-slate-100 text-slate-500 uppercase text-xs">
+                                            <th class="p-3">PROCESO</th>
+                                            <th class="p-3 text-center text-green-600">VIGENTE</th>
+                                            <th class="p-3 text-center text-red-500">VENCIDO</th>
+                                            <th class="p-3 text-center text-orange-500">EN PELIGRO</th>
+                                            <th class="p-3 text-center">TOTAL</th>
+                                            <th class="p-3 text-center font-bold">EFECTIVIDAD</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="stats-table-body" class="divide-y divide-slate-100"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- NUEVA SECCIÓN: INDICADORES MENSUALES -->
+                        <div id="monthly-stats-container"
+                            class="hidden bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                            <div
+                                class="px-6 py-4 border-b border-slate-200 bg-slate-50 flex justify-between items-center">
+                                <h3
+                                    class="font-bold text-slate-700 font-tech uppercase text-sm flex items-center gap-2">
+                                    <i data-lucide="calendar-check" class="w-4 h-4 text-cyber-secondary"></i>
+                                    Seguimiento Mensual de Indicadores
+                                </h3>
+                                <span
+                                    class="text-[10px] text-slate-400 uppercase tracking-wider bg-white px-2 py-1 rounded border border-slate-200">Datos
+                                    Calculados</span>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left text-xs">
+                                    <thead
+                                        class="bg-slate-100 text-slate-600 uppercase font-bold text-[10px] tracking-wider">
+                                        <tr>
+                                            <th
+                                                class="p-3 sticky left-0 bg-slate-100 border-r border-slate-200 shadow-sm z-10 w-48">
+                                                Proceso</th>
+                                            <th class="p-3 w-32 border-r border-slate-200">Indicador</th>
+                                            <th class="p-2 text-center">Ene</th>
+                                            <th class="p-2 text-center">Feb</th>
+                                            <th class="p-2 text-center">Mar</th>
+                                            <th class="p-2 text-center">Abr</th>
+                                            <th class="p-2 text-center">May</th>
+                                            <th class="p-2 text-center">Jun</th>
+                                            <th class="p-2 text-center">Jul</th>
+                                            <th class="p-2 text-center">Ago</th>
+                                            <th class="p-2 text-center">Sep</th>
+                                            <th class="p-2 text-center">Oct</th>
+                                            <th class="p-2 text-center">Nov</th>
+                                            <th class="p-2 text-center">Dic</th>
+                                            <th
+                                                class="p-2 text-center font-bold text-slate-800 bg-slate-50 border-l border-slate-200">
+                                                % Total</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="monthly-table-body" class="divide-y divide-slate-100"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- MODAL PARA CREAR/EDITAR -->
+    <div id="crud-modal"
+        class="fixed inset-0 z-[100] bg-slate-900/50 backdrop-blur-sm hidden flex items-center justify-center p-4 opacity-0 transition-opacity duration-300">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-lg overflow-hidden transform scale-95 transition-transform duration-300"
+            id="crud-modal-content">
+            <div class="bg-slate-50 px-6 py-4 border-b border-slate-200 flex justify-between items-center">
+                <h3 id="modal-title" class="font-bold text-lg text-slate-800 font-tech uppercase tracking-wider">Nuevo
+                    Registro</h3>
+                <button onclick="closeCrudModal()" class="text-slate-400 hover:text-red-500 transition-colors"><i
+                        data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="p-6 max-h-[70vh] overflow-y-auto cyber-scroll">
+                <form id="crud-form" class="space-y-4"></form>
+            </div>
+            <div class="bg-slate-50 px-6 py-4 border-t border-slate-200 flex justify-end gap-3">
+                <button onclick="closeCrudModal()"
+                    class="px-4 py-2 text-sm font-bold text-slate-500 hover:text-slate-700 transition-colors">Cancelar</button>
+                <button onclick="submitForm()"
+                    class="px-6 py-2 bg-cyber-secondary text-white text-sm font-bold rounded shadow-lg shadow-purple-200 hover:bg-purple-600 transition-all flex items-center gap-2">
+                    <i data-lucide="save" class="w-4 h-4"></i> Guardar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- CONFIGURACIÓN API (TU URL PÚBLICA) ---
+        // ¡NO CAMBIES ESTA URL SI YA TE FUNCIONÓ!
+        const API_URL = "https://script.google.com/macros/s/AKfycbyZZiybssP8aVTZ7hQWv3iJq_4rPPW5UeCH9QCVferwoWJN61Y-3A6Bf16GVxyf395OYg/exec";
+
+        // --- DATOS DEL SISTEMA (DEFINICIÓN ESTRUCTURAL) ---
+        const LEGEND_MAP = {
+            'Anexo': 'AN', 'Comité': 'CO', 'Cronograma': 'CR', 'Diagrama': 'DIA', 'Documento externo': 'DX',
+            'Ficha técnica': 'FT', 'Formato': 'FR', 'Guía de Herramienta': 'GU', 'Instructivo': 'IN', 'Manual': 'MU',
+            'Mapa': 'MP', 'Matriz': 'MA', 'Norma': 'NR', 'Organigrama': 'OR', 'Perfil de cargo': 'PF', 'Plan': 'PN',
+            'Plan de control de procesos': 'PCP', 'Plano': 'FL', 'Política': 'PL', 'Procedimiento': 'PR',
+            'Programa': 'PRG', 'Tabla': 'TB', 'Registro': 'RG', 'Protocolo': 'PT'
+        };
+
+        const DATA = {
+            modules: [
+                { id: "1", name: "Gestión Contable", icon: "calculator", color: "G" },
+                { id: "2", name: "Gestión de Compras", icon: "shopping-cart", color: "G" },
+                { id: "3", name: "Gestión de Tecnología", icon: "cpu", color: "G" },
+                { id: "4", name: "Gestión Financiera", icon: "pie-chart", color: "G" },
+                { id: "5", name: "Gestión Humana", icon: "users", color: "G" },
+                { id: "6", name: "Gestión Integral", icon: "activity", color: "P" },
+                { id: "7", name: "Revisoría Fiscal", icon: "clipboard-check", color: "P" },
+                { id: "8", name: "Gestión Administrativa", icon: "briefcase", color: "B" },
+                { id: "9", name: "Gestión de Proyectos", icon: "target", color: "B" },
+                { id: "10", name: "Comercialización y Ventas", icon: "trending-up", color: "M" },
+                { id: "11", name: "Control Calidad", icon: "check-circle", color: "M" },
+                { id: "12", name: "Gestión de Mercadeo", icon: "megaphone", color: "M" },
+                { id: "13", name: "Gestión Logística", icon: "truck", color: "M" },
+                { id: "14", name: "Gestión Técnica D&D", icon: "pen-tool", color: "M" },
+                { id: "15", name: "Mantenimiento Industrial", icon: "wrench", color: "M" },
+                { id: "16", name: "Producción", icon: "factory", color: "M" }
+            ],
+            submodules: {
+                "1": [{ id: "1.1", name: "Gestión de Informes al estado" }, { id: "1.2", name: "Registro y causación contable" }],
+                "2": [{ id: "2.1", name: "Gestión de Compra de materia prima, de insumos, de bienes y de servicios" }],
+                "3": [{ id: "3.1", name: "Gestión de Formación en Tecnología" }, { id: "3.2", name: "Gestión de la infraestructura de Hardware" }, { id: "3.3", name: "Gestión de la Infraestructura de Software" }, { id: "3.4", name: "Gestión de Seguridad Informatica" }, { id: "3.5", name: "Planeación de Tecnológia" }, { id: "3.6", name: "Registro Nacional de Base de Datos" }],
+                "4": [{ id: "4.1", name: "Cartera" }, { id: "4.2", name: "Tesorería" }],
+                "5": [{ id: "5.1", name: "Administración de Personal" }, { id: "5.2", name: "Formación de Personal" }, { id: "5.3", name: "Selección de Personal" }],
+                "6": [{ id: "6.1", name: "Gestión Ambiental" }, { id: "6.2", name: "Gestión de Inocuidad" }, { id: "6.3", name: "Gestión de Procesos" }, { id: "6.4", name: "Gestión Documental" }, { id: "6.5", name: "Seguridad y Salud en el Trabajo" }],
+                "7": [{ id: "7.1", name: "Revisoria Financiera" }],
+                "8": [{ id: "8.1", name: "Dirección y Control de Gestión" }, { id: "8.2", name: "SAGRILAFT" }],
+                "9": [{ id: "9.1", name: "Control Estrategico" }, { id: "9.2", name: "Dirección de Proyectos" }],
+                "10": [{ id: "10.1", name: "Manejo Administrativo de ventas" }, { id: "10.2", name: "Planeación estratégica de ventas." }],
+                "11": [{ id: "11.1", name: "Muestreo e Inspección" }],
+                "12": [{ id: "12.1", name: "Gestión de Mecadeo Desarrollo de Producto" }],
+                "13": [{ id: "13.1", name: "Almacen Producto Terminado" }, { id: "13.2", name: "Almacenamineto Materia Prima" }, { id: "13.3", name: "Despachos y Distribución" }],
+                "14": [{ id: "14.1", name: "Desarrollo e Ingeniería del Producto" }],
+                "15": [{ id: "15.1", name: "Mantenimiento y reparación de maquinas y equipos y herramientas de procesos productivos" }],
+                "16": [{ id: "16.1", name: "Administración de Producción" }, { id: "16.2", name: "Ejecución de Producción Chocolate" }, { id: "16.3", name: "Ejecución de Producción Cocina" }, { id: "16.4", name: "Ejecución de Producción Depositados" }, { id: "16.5", name: "Ejecución de Producción Empaque" }, { id: "16.6", name: "Ejecución de Producción Galletería" }]
+            },
+            charts: {}
+        };
+
+        const dom = {
+            viewHome: document.getElementById('view-home'),
+            viewSubmodules: document.getElementById('view-submodules'),
+            submodulesGrid: document.getElementById('submodules-grid'),
+            viewDiagram: document.getElementById('view-diagram'),
+            orbitContainer: document.getElementById('orbit-container'),
+            crumbModuleContainer: document.getElementById('crumb-module-container'),
+            crumbModule: document.getElementById('crumb-module'),
+            crumbProcessContainer: document.getElementById('crumb-process-container'),
+            crumbProcess: document.getElementById('crumb-process'),
+            modTitle: document.getElementById('module-title'),
+            modBigIcon: document.getElementById('module-big-icon'),
+            diagramCanvas: document.getElementById('diagram-canvas'),
+            diagramTitle: document.getElementById('diagram-title'),
+            sidebarLegend: document.getElementById('sidebar-legend-list')
+        };
+
+        let currentModule = null;
+        let currentSearchMatches = [];
+        let currentMatchIndex = 0;
+        let chartsInstance = {}; // Instancias de gráficos
+
+        async function init() {
+            renderLegend('process');
+            renderOrbitSystem();
+            lucide.createIcons();
+            await loadDataForApp();
+        }
+
+        async function loadDataForApp() {
+            try {
+                const loadingScreen = document.getElementById('app-loading');
+                const response = await fetch(API_URL);
+                const json = await response.json();
+
+                if (json.status === 'success') {
+                    processSheetDataToCharts(json.data);
+                    TABLE_DATA = json.data;
+                    if (TABLE_DATA.length > 0) TABLE_HEADERS = Object.keys(TABLE_DATA[0]);
+                    console.log("Datos sincronizados con éxito");
+                } else {
+                    console.error("Error API:", json.message);
+                }
+
+                if (loadingScreen) {
+                    loadingScreen.classList.add('opacity-0', 'pointer-events-none');
+                    setTimeout(() => loadingScreen.remove(), 500);
+                }
+            } catch (e) {
+                console.error("Fallo crítico:", e);
+                alert("No se pudo conectar a la base de datos. Se usará modo offline limitado.");
+                if (document.getElementById('app-loading')) document.getElementById('app-loading').remove();
+            }
+        }
+
+        function processSheetDataToCharts(rows) {
+            const nameToId = {};
+            for (const [modId, subs] of Object.entries(DATA.submodules)) {
+                subs.forEach(sub => {
+                    nameToId[sub.name.trim().toLowerCase()] = sub.id;
+                });
+            }
+            DATA.charts = {};
+
+            rows.forEach(row => {
+                // Verificar si es una fila de resumen mensual (para no procesarla como documento)
+                if (row['enero'] || row['Enero'] || row['% Cumplimiento']) return;
+
+                const subProcesoRaw = row['PROCESO'] || row['SUBPROCESO'] || row['Proceso'] || "";
+                const docType = row['TIPO DOCUMENTO'] || row['TIPO'] || row['Tipo'] || "OTRO";
+                const docTitle = row['NOMBRE'] || row['TITULO'] || row['Nombre'] || "Sin Título";
+                const docCode = row['CODIGO'] || row['Código'] || "";
+                const day = row['DIA'] || row['Dia'] || "";
+                const month = row['MES'] || row['Mes'] || "";
+                const year = row['ANO'] || row['Ano'] || row['AÑO'] || row['Año'] || "";
+                let docDate = "";
+                if (day && month && year) {
+                    docDate = `${year}-${month}-${day}`;
+                } else {
+                    docDate = row['FECHA'] || row['Fecha'] || "";
+                }
+                const docStatus = row['ESTADO'] || row['Estado'] || "Publicado";
+
+                const subProcesoName = subProcesoRaw.trim().toLowerCase();
+                const targetId = nameToId[subProcesoName];
+
+                if (targetId) {
+                    let category = 'operacion';
+                    const typeUpper = docType.toUpperCase();
+
+                    if (['MATRIZ', 'POLITICA', 'PLAN', 'CRONOGRAMA', 'MA', 'PL', 'PN', 'CR', 'PCP', 'PT'].some(x => typeUpper.includes(x))) {
+                        category = 'planificacion';
+                    } else if (['FORMATO', 'REGISTRO', 'INDICADOR', 'FR', 'RG'].some(x => typeUpper.includes(x))) {
+                        category = 'evidencia';
+                    } else if (['INFORME', 'REPORTE'].some(x => typeUpper.includes(x))) {
+                        category = 'informes';
+                    } else if (['CAPTURA'].some(x => typeUpper.includes(x))) {
+                        category = 'captura';
+                    }
+
+                    if (!DATA.charts[targetId]) DATA.charts[targetId] = { planificacion: [], operacion: [], evidencia: [], captura: [], informes: [], consulta: [], actualizacion: [] };
+
+                    const visualItem = {
+                        t: `${docTitle}\n(${docCode})`,
+                        c: mapDocTypeToCode(docType),
+                        d: docDate,
+                        s: docStatus,
+                        rawType: docType // Para estadísticas
+                    };
+
+                    DATA.charts[targetId][category].push(visualItem);
+                }
+            });
+        }
+
+        // Definición de Estilos para los 24 tipos de documentos con colores distintos
+        // SE HAN FIJADO LOS COLORES DEL MENÚ PRINCIPAL COMO SOLICITADO
+        const LEGEND_STYLES = {
+            // --- ESTILOS DEL MENÚ INICIAL (PROCESOS) ---
+            'B': { color: 'bg-red-600', glow: 'shadow-[0_0_15px_rgba(220,38,38,0.4)]', border: 'border-red-400', bg: 'bg-red-50' }, // Estratégicos
+            'M': { color: 'bg-green-600', glow: 'shadow-[0_0_15px_rgba(22,163,74,0.4)]', border: 'border-green-400', bg: 'bg-green-50' }, // Operativos
+            'G': { color: 'bg-sky-600', glow: 'shadow-[0_0_15px_rgba(2,132,199,0.4)]', border: 'border-sky-400', bg: 'bg-sky-50' }, // Apoyo
+            'P': { color: 'bg-slate-600', glow: 'shadow-[0_0_15px_rgba(71,85,105,0.4)]', border: 'border-slate-400', bg: 'bg-slate-100' }, // Mejora
+
+            // --- ESTILOS DE DOCUMENTOS (HERRAMIENTAS) ---
+            'AN': { color: 'bg-cyan-500', glow: 'shadow-[0_0_15px_rgba(6,182,212,0.4)]', border: 'border-cyan-300', bg: 'bg-cyan-50' }, // Cyan
+            'CO': { color: 'bg-stone-500', glow: 'shadow-[0_0_15px_rgba(120,113,108,0.4)]', border: 'border-stone-300', bg: 'bg-stone-50' }, // Stone
+            'CR': { color: 'bg-lime-500', glow: 'shadow-[0_0_15px_rgba(132,204,22,0.4)]', border: 'border-lime-300', bg: 'bg-lime-50' }, // Lime
+            'DIA': { color: 'bg-fuchsia-500', glow: 'shadow-[0_0_15px_rgba(217,70,239,0.4)]', border: 'border-fuchsia-300', bg: 'bg-fuchsia-50' }, // Fuchsia
+            'DX': { color: 'bg-amber-500', glow: 'shadow-[0_0_15px_rgba(245,158,11,0.4)]', border: 'border-amber-300', bg: 'bg-amber-50' }, // Amber
+            'FT': { color: 'bg-violet-500', glow: 'shadow-[0_0_15px_rgba(139,92,246,0.4)]', border: 'border-violet-300', bg: 'bg-violet-50' }, // Violet
+            'FR': { color: 'bg-purple-500', glow: 'shadow-[0_0_15px_rgba(168,85,247,0.4)]', border: 'border-purple-300', bg: 'bg-purple-50' }, // Purple
+
+            // Guía de Herramienta tiene su propio código GU para no chocar con G (Apoyo)
+            'GU': { color: 'bg-indigo-500', glow: 'shadow-[0_0_15px_rgba(99,102,241,0.4)]', border: 'border-indigo-300', bg: 'bg-indigo-50' }, // Indigo
+
+            'IN': { color: 'bg-blue-600', glow: 'shadow-[0_0_15px_rgba(37,99,235,0.4)]', border: 'border-blue-400', bg: 'bg-blue-50' }, // Blue
+            'MU': { color: 'bg-sky-500', glow: 'shadow-[0_0_15px_rgba(14,165,233,0.4)]', border: 'border-sky-300', bg: 'bg-sky-50' }, // Sky
+            'MP': { color: 'bg-emerald-500', glow: 'shadow-[0_0_15px_rgba(16,185,129,0.4)]', border: 'border-emerald-300', bg: 'bg-emerald-50' }, // Emerald
+            'MA': { color: 'bg-green-600', glow: 'shadow-[0_0_15px_rgba(22,163,74,0.4)]', border: 'border-green-400', bg: 'bg-green-50' }, // Green
+            'NR': { color: 'bg-zinc-500', glow: 'shadow-[0_0_15px_rgba(113,113,122,0.4)]', border: 'border-zinc-300', bg: 'bg-zinc-50' }, // Zinc
+            'OR': { color: 'bg-orange-500', glow: 'shadow-[0_0_15px_rgba(249,115,22,0.4)]', border: 'border-orange-300', bg: 'bg-orange-50' }, // Orange
+            'PF': { color: 'bg-rose-500', glow: 'shadow-[0_0_15px_rgba(244,63,94,0.4)]', border: 'border-rose-300', bg: 'bg-rose-50' }, // Rose
+            'PN': { color: 'bg-teal-500', glow: 'shadow-[0_0_15px_rgba(20,184,166,0.4)]', border: 'border-teal-300', bg: 'bg-teal-50' }, // Teal
+            'PCP': { color: 'bg-slate-600', glow: 'shadow-[0_0_15px_rgba(71,85,105,0.4)]', border: 'border-slate-400', bg: 'bg-slate-100' }, // Slate
+            'FL': { color: 'bg-gray-500', glow: 'shadow-[0_0_15px_rgba(107,114,128,0.4)]', border: 'border-gray-300', bg: 'bg-gray-50' }, // Gray
+            'PL': { color: 'bg-red-600', glow: 'shadow-[0_0_15px_rgba(220,38,38,0.4)]', border: 'border-red-400', bg: 'bg-red-50' }, // Red
+            'PR': { color: 'bg-sky-400', glow: 'shadow-[0_0_15px_rgba(56,189,248,0.4)]', border: 'border-sky-200', bg: 'bg-sky-50' }, // Lighter Sky
+            'PRG': { color: 'bg-yellow-500', glow: 'shadow-[0_0_15px_rgba(234,179,8,0.4)]', border: 'border-yellow-300', bg: 'bg-yellow-50' }, // Yellow
+            'TB': { color: 'bg-neutral-500', glow: 'shadow-[0_0_15px_rgba(115,115,115,0.4)]', border: 'border-neutral-300', bg: 'bg-neutral-50' }, // Neutral
+            'RG': { color: 'bg-pink-500', glow: 'shadow-[0_0_15px_rgba(236,72,153,0.4)]', border: 'border-pink-300', bg: 'bg-pink-50' }, // Pink
+            'PT': { color: 'bg-teal-800', glow: 'shadow-[0_0_15px_rgba(17,94,89,0.4)]', border: 'border-teal-600', bg: 'bg-teal-50/50' }, // Dark Teal
+
+            // Fallback
+            'GEN': { color: 'bg-slate-400', glow: 'shadow-none', border: 'border-slate-300', bg: 'bg-slate-100' }
+        };
+
+        const LEGEND_PROCESS = [{ name: "De Apoyo", code: "G" }, { name: "De Mejora", code: "P" }, { name: "Estratégicos", code: "B" }, { name: "Operativos", code: "M" }];
+
+        // Lista completa de herramientas actualizada (Guía = GU para no chocar con Apoyo = G)
+        const LEGEND_TOOLS = [
+            { code: "AN", name: "Anexo" },
+            { code: "CO", name: "Comité" },
+            { code: "CR", name: "Cronograma" },
+            { code: "DIA", name: "Diagrama" },
+            { code: "DX", name: "Documento externo" },
+            { code: "FT", name: "Ficha técnica" },
+            { code: "FR", name: "Formato" },
+            { code: "GU", name: "Guía de Herramienta" },
+            { code: "IN", name: "Instructivo" },
+            { code: "MU", name: "Manual" },
+            { code: "MP", name: "Mapa" },
+            { code: "MA", name: "Matriz" },
+            { code: "NR", name: "Norma" },
+            { code: "OR", name: "Organigrama" },
+            { code: "PF", name: "Perfil de cargo" },
+            { code: "PN", name: "Plan" },
+            { code: "PCP", name: "Plan de control de procesos" },
+            { code: "FL", name: "Plano" },
+            { code: "PL", name: "Política" },
+            { code: "PR", name: "Procedimiento" },
+            { code: "PRG", name: "Programa" },
+            { code: "TB", name: "Tabla" },
+            { code: "RG", name: "Registro" },
+            { code: "PT", name: "Protocolo" }
+        ];
+
+        function renderLegend(mode, chartData = null) {
+            dom.sidebarLegend.innerHTML = '';
+            let items = (mode === 'process') ? LEGEND_PROCESS : LEGEND_TOOLS;
+
+            // Ordenar alfabéticamente si es modo herramientas
+            if (mode === 'tools') {
+                items.sort((a, b) => a.name.localeCompare(b.name));
+            }
+
+            if (mode === 'tools' && chartData) {
+                const presentCodes = new Set();
+                ['captura', 'informes', 'consulta', 'actualizacion', 'planificacion', 'operacion', 'evidencia'].forEach(section => {
+                    if (chartData[section]) {
+                        chartData[section].forEach(item => {
+                            if (item.c) {
+                                // mapCodeToLegend ya no es estrictamente necesario si item.c ya es el código correcto,
+                                // pero lo mantenemos por consistencia si viene mapeado
+                                const mappedCode = mapCodeToLegend(item.c);
+                                presentCodes.add(mappedCode);
+                            }
+                        });
+                    }
+                });
+
+                // Mostrar primero los presentes, luego los ausentes
+                const presentItems = items.filter(item => presentCodes.has(item.code));
+                const absentItems = items.filter(item => !presentCodes.has(item.code));
+                items = [...presentItems, ...absentItems];
+
+                items.forEach(item => {
+                    const isPresent = presentCodes.has(item.code);
+                    const style = LEGEND_STYLES[item.code] || LEGEND_STYLES['GEN'];
+                    const el = document.createElement('div');
+                    if (isPresent) {
+                        el.className = `flex items-center gap-4 px-4 py-3 rounded-xl transition-all duration-300 cursor-pointer group border ${style.border} ${style.bg} ${style.glow} hover:scale-105 hover:shadow-md`;
+                        el.innerHTML = ` <div class="w-4 h-4 rounded-full ${style.color} ring-2 ring-white"></div> <span class="text-sm font-bold font-tech uppercase hidden lg:block tracking-wider text-slate-800">${item.name}</span> `;
+                        el.onclick = () => filterByDocumentType(item.code, item.name, chartData);
+                    } else {
+                        el.className = `flex items-center gap-4 px-4 py-3 rounded-xl transition-all duration-300 border border-slate-200 bg-slate-50 opacity-40`;
+                        el.innerHTML = ` <div class="w-4 h-4 rounded-full bg-slate-300 ring-2 ring-white"></div> <span class="text-sm font-bold font-tech uppercase hidden lg:block tracking-wider text-slate-400">${item.name}</span> `;
+                    }
+                    dom.sidebarLegend.appendChild(el);
+                });
+            } else {
+                items.forEach(item => {
+                    const style = LEGEND_STYLES[item.code] || LEGEND_STYLES['GEN'];
+                    const el = document.createElement('div');
+                    el.className = `flex items-center gap-4 px-4 py-3 rounded-xl transition-all duration-300 cursor-pointer group border ${style.border} ${style.bg} ${style.glow} hover:scale-105 hover:shadow-md`;
+                    el.innerHTML = ` <div class="w-4 h-4 rounded-full ${style.color} ring-2 ring-white"></div> <span class="text-sm font-bold font-tech uppercase hidden lg:block tracking-wider text-slate-800">${item.name}</span> `;
+                    if (mode === 'tools') { el.onclick = () => filterByTool(item.name); }
+                    dom.sidebarLegend.appendChild(el);
+                });
+            }
+        }
+
+        function mapDocTypeToCode(type) {
+            if (!type) return 'GEN';
+            const t = type.toUpperCase();
+
+            // Mapeo inteligente basado en la lista LEGEND_TOOLS
+            // Ordenamos por longitud del nombre desc para que "PLAN DE CONTROL" se detecte antes que "PLAN"
+            const sortedTools = [...LEGEND_TOOLS].sort((a, b) => b.name.length - a.name.length);
+
+            for (const tool of sortedTools) {
+                // Check especial para GUIA/GUÍA
+                if (tool.code === 'GU') {
+                    if (t.includes('GUIA') || t.includes('GUÍA')) return 'GU';
+                }
+                if (t.includes(tool.name.toUpperCase())) {
+                    return tool.code;
+                }
+            }
+
+            return 'GEN'; // Genérico si no coincide
+        }
+
+        function mapCodeToLegend(code) {
+            // Función simplificada, devuelve el mismo código si existe en los estilos,
+            // o intenta corregir legacy codes
+            const legacyMap = { 'MAT': 'MA', 'PRO': 'PR', 'INS': 'IN', 'EXT': 'DX', 'FMT': 'FR', 'MAN': 'MU', 'POL': 'PL', 'REG': 'MA', 'GUA': 'GU' };
+            if (LEGEND_STYLES[code]) return code;
+            return legacyMap[code] || code;
+        }
+
+        function renderOrbitSystem() { dom.orbitContainer.innerHTML = ''; const total = DATA.modules.length; const radius = 300; DATA.modules.forEach((mod, i) => { const angle = (i * (360 / total)) - 90; const rad = angle * (Math.PI / 180); const x = Math.cos(rad) * radius; const y = Math.sin(rad) * radius; let colorClass = 'text-slate-400 group-hover/node:text-cyber-primary border-slate-300 group-hover/node:border-cyber-primary'; if (mod.color === 'G') colorClass = 'text-sky-500 group-hover/node:text-sky-600 border-sky-200 group-hover/node:border-sky-500'; if (mod.color === 'P') colorClass = 'text-slate-600 group-hover/node:text-slate-800 border-slate-300 group-hover/node:border-slate-600'; if (mod.color === 'B') colorClass = 'text-red-500 group-hover/node:text-red-600 border-red-200 group-hover/node:border-red-500'; if (mod.color === 'M') colorClass = 'text-green-500 group-hover/node:text-green-600 border-green-200 group-hover/node:border-green-500'; const node = document.createElement('div'); node.className = "absolute pointer-events-auto transform -translate-x-1/2 -translate-y-1/2 flex flex-col items-center justify-center cursor-pointer group/node"; node.style.left = `calc(50% + ${x}px)`; node.style.top = `calc(50% + ${y}px)`; node.onclick = () => openModule(mod); node.innerHTML = ` <div class="w-20 h-20 rounded-full bg-white border ${colorClass} backdrop-blur-sm flex items-center justify-center transition-all duration-300 shadow-sm group-hover/node:scale-125 group-hover/node:shadow-lg relative z-10"> <i data-lucide="${mod.icon}" class="w-9 h-9 transition-colors"></i> </div> <div class="absolute top-24 opacity-0 group-hover/system:opacity-100 transition-all duration-500 pointer-events-none"> <div class="bg-white border border-slate-200 px-3 py-1 rounded text-xs font-tech text-slate-700 uppercase tracking-wider shadow-lg whitespace-nowrap font-bold flex items-center"> <span class="text-blue-700 font-bold mr-1">${mod.id}.</span>${mod.name} </div> <div class="w-px h-4 bg-slate-300 mx-auto -mt-10 mb-4 relative -z-10"></div> </div> `; const line = document.createElement('div'); line.style.cssText = ` position: absolute; top: 50%; left: 50%; width: ${radius - 40}px; height: 1px; background: linear-gradient(90deg, transparent 0%, rgba(0,0,0,0.05) 50%, rgba(14, 165, 233, 0.3) 100%); transform-origin: 0 0; transform: rotate(${angle}deg); z-index: 0; pointer-events: none; `; dom.orbitContainer.appendChild(line); dom.orbitContainer.appendChild(node); }); }
+
+        function openModule(mod) {
+            // Ocultar view-stats si está abierto
+            const stats = document.getElementById('view-stats');
+            stats.classList.add('opacity-0', 'pointer-events-none', 'translate-x-20');
+            stats.classList.remove('z-30');
+
+            renderLegend('process'); currentModule = mod; const subs = DATA.submodules[mod.id] || []; dom.crumbModuleContainer.classList.remove('hidden'); dom.crumbProcessContainer.classList.add('hidden'); dom.crumbModule.textContent = mod.name; dom.modTitle.textContent = mod.name; let iconColor = 'text-cyber-primary'; if (mod.color === 'W') iconColor = 'text-orange-500'; if (mod.color === 'M') iconColor = 'text-green-600'; dom.modBigIcon.innerHTML = `<i data-lucide="${mod.icon}" class="w-10 h-10 ${iconColor}"></i>`; dom.modBigIcon.className = `w-20 h-20 rounded-xl bg-white border border-slate-100 flex items-center justify-center shadow-lg backdrop-blur-md`; dom.submodulesGrid.innerHTML = ''; const style = LEGEND_STYLES[mod.color] || LEGEND_STYLES['GEN']; if (subs.length === 0) { dom.submodulesGrid.innerHTML = ` <div class="col-span-full py-20 flex flex-col items-center justify-center opacity-50"> <i data-lucide="lock" class="w-12 h-12 text-slate-400 mb-4"></i> <p class="font-tech text-xl text-slate-400 uppercase tracking-widest">Acceso Restringido / En Desarrollo</p> </div>`; } else { subs.forEach((sub, idx) => { const card = document.createElement('div'); card.className = `submodule-card p-5 cursor-pointer flex flex-col min-h-[140px] justify-between group hover:${style.borderColor || 'border-blue-500'} relative w-full h-full select-none`; card.style = `--card-shadow-color: ${style.shadowColor}; --shine-color: ${style.shineColor}; --hover-color: ${style.hex || '#3b82f6'}; animation: fade-in-up 0.4s ease-out ${idx * 0.05}s backwards;`; let subId = sub.id; let subName = sub.name.replace(/^\d+(\.\d+)*\s*/, ''); card.innerHTML = ` <div class="card-shine pointer-events-none"></div> <div class="flex justify-between items-start relative z-10 pointer-events-none"> <span class="text-xs font-bold text-slate-400 uppercase tracking-widest font-mono">ID: ${subId}</span> <i data-lucide="settings" class="w-4 h-4 text-slate-300 icon-hover transition-colors"></i> </div> <div class="mt-4 relative z-10 pointer-events-none"> <h3 class="text-xl font-bold text-slate-800 leading-tight transition-colors font-tech"> ${subName} </h3> </div> <div class="absolute inset-0 z-50"></div> `; card.addEventListener('click', (e) => { if (!card.matches(':hover')) { e.preventDefault(); e.stopPropagation(); return; } e.preventDefault(); e.stopPropagation(); openDiagram(sub); }); dom.submodulesGrid.appendChild(card); }); } dom.viewHome.classList.remove('z-30'); dom.viewHome.classList.add('opacity-0', 'pointer-events-none', 'scale-150'); dom.viewSubmodules.classList.add('z-30'); dom.viewSubmodules.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-10', 'scale-95'); dom.viewDiagram.classList.add('opacity-0', 'pointer-events-none', 'translate-x-20'); lucide.createIcons();
+        }
+
+        function openDiagram(sub, highlightText = null) { const chartData = (DATA.charts && DATA.charts[sub.id]) ? DATA.charts[sub.id] : { captura: [], informes: [], consulta: [], actualizacion: [] }; window.currentChartData = chartData; window.currentSubmodule = sub; renderLegend('tools', chartData); dom.crumbProcessContainer.classList.remove('hidden'); dom.crumbProcess.textContent = sub.id; const baseTitle = sub.name.replace(/^\d+(\.\d+)*\s*/, ''); dom.diagramTitle.setAttribute('data-base-title', baseTitle); dom.diagramTitle.textContent = baseTitle; dom.diagramCanvas.innerHTML = ''; buildProgramGrid(chartData, highlightText); dom.viewSubmodules.classList.add('opacity-0', 'pointer-events-none', 'scale-95'); dom.viewDiagram.classList.remove('opacity-0', 'pointer-events-none', 'translate-x-20'); lucide.createIcons(); }
+
+        // --- HELPER FUNC PARA CALCULAR ESTADO (CORREGIDA) ---
+        const ONE_YEAR_DOCS = ['MATRIZ', 'ORGANIGRAMA', 'POLITICA', 'POLÍTICA'];
+
+        function getDocumentState(dateString, docType = null) {
+            if (!dateString) return { state: 'vigente', display: 'N/A' };
+
+            // 1. Parsing Robusto
+            let docDate = null;
+            let displayDate = dateString;
+
+            // Intentar formato ISO YYYY-MM-DD
+            if (dateString.includes('-')) {
+                const parts = dateString.split('-');
+                if (parts.length === 3) {
+                    docDate = new Date(parts[0], parts[1] - 1, parts[2]);
+                    displayDate = `${parts[2]}/${parts[1]}/${parts[0]}`;
+                }
+            }
+            // Intentar formato Latino DD/MM/YYYY
+            else if (dateString.includes('/')) {
+                const parts = dateString.split('/');
+                if (parts.length === 3) {
+                    docDate = new Date(parts[2], parts[1] - 1, parts[0]); // YYYY, MM-1, DD
+                    displayDate = dateString;
+                }
+            }
+
+            // Si falló el parsing manual, intentar constructor normal
+            if (!docDate || isNaN(docDate.getTime())) {
+                docDate = new Date(dateString);
+            }
+
+            // Si sigue inválida, retornar vigente por defecto (fail-safe)
+            if (isNaN(docDate.getTime())) return { state: 'vigente', display: displayDate };
+
+            // 2. Lógica de Vigencia
+            const today = new Date();
+            let yearsValidity = 3; // Por defecto 3 años
+
+            // Verificar si es documento de 1 año
+            if (docType) {
+                const typeUpper = docType.toUpperCase();
+                // Buscar por nombre o código en la lista de 1 año
+                if (ONE_YEAR_DOCS.some(k => typeUpper.includes(k))) {
+                    yearsValidity = 1;
+                }
+            }
+
+            // Calcular Fecha de Vencimiento
+            const expirationDate = new Date(docDate);
+            expirationDate.setFullYear(expirationDate.getFullYear() + yearsValidity);
+
+            // Calcular Fecha de Alerta (6 meses antes de vencer)
+            const warningDate = new Date(expirationDate);
+            warningDate.setMonth(warningDate.getMonth() - 6);
+
+            // 3. Evaluación
+            if (today > expirationDate) {
+                return { state: 'vencido', display: displayDate };
+            }
+            if (today >= warningDate) {
+                return { state: 'peligro', display: displayDate };
+            }
+
+            return { state: 'vigente', display: displayDate };
+        }
+
+        function buildProgramGrid(data, highlightText = null) {
+            const container = document.createElement('div');
+            container.className = "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 p-8";
+            let allDocuments = [];
+            let sections = [];
+            if (data.planificacion || data.operacion || data.evidencia) {
+                sections = ['planificacion', 'operacion', 'evidencia'];
+            } else {
+                sections = ['captura', 'informes', 'consulta', 'actualizacion'];
+            }
+            sections.forEach(section => {
+                if (data[section] && data[section].length > 0) {
+                    data[section].forEach(item => { allDocuments.push(item); });
+                }
+            });
+            allDocuments.sort((a, b) => {
+                const codeA = a.t.match(/\(([^)]+)\)/);
+                const codeB = b.t.match(/\(([^)]+)\)/);
+                if (codeA && codeB) { return codeA[1].localeCompare(codeB[1]); }
+                return 0;
+            });
+
+            allDocuments.forEach((item, index) => {
+                const mappedCode = mapCodeToLegend(item.c);
+                const style = LEGEND_STYLES[mappedCode] || LEGEND_STYLES['GEN'];
+
+                // Calcular Estado (pasando rawType para validar reglas de 1 año)
+                const { state, display } = getDocumentState(item.d, item.rawType);
+
+                let borderClass = style.border;
+                let statusIconHtml = '';
+
+                // Lógica de Iconos visuales (Esquina superior derecha)
+                if (state === 'vencido') {
+                    // Removed red border here
+                    statusIconHtml = `<img src="vencido.png" class="absolute top-2 right-2 w-8 h-8 z-10 drop-shadow-sm" title="Vencido" alt="Vencido">`;
+                } else if (state === 'peligro') {
+                    statusIconHtml = `<img src="peligro.png" class="absolute top-2 right-2 w-8 h-8 z-10 drop-shadow-sm" title="En Peligro" alt="Peligro">`;
+                }
+
+                const docElement = document.createElement('div');
+                docElement.className = `relative transition-all duration-300 cursor-pointer group border-2 ${borderClass} ${style.bg} rounded-lg p-4 hover:scale-105 hover:shadow-lg h-32 flex items-center overflow-hidden`;
+                docElement.innerHTML = ` 
+                    ${statusIconHtml}
+                    <div class="flex items-start gap-3 w-full transition-opacity duration-300 group-hover:opacity-10"> 
+                        <div class="w-3 h-3 rounded-full ${style.color} ring-2 ring-white flex-shrink-0 mt-1"></div> 
+                        <div class="flex-1 overflow-hidden pr-6"> <!-- Added padding right to avoid overlap text with icon -->
+                            <div class="text-sm font-semibold text-slate-800 leading-snug line-clamp-4"> ${item.t.replace(/\n/g, '<br>')} </div> 
+                        </div> 
+                    </div>
+                    
+                    <!-- HOVER OVERLAY -->
+                    <div class="absolute inset-0 bg-white/95 backdrop-blur-sm z-20 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col items-center justify-center p-2 text-center">
+                        <div class="mb-2">
+                            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">FECHA DE EMISIÓN</p>
+                            <div class="flex items-center justify-center gap-2 text-slate-700 font-tech font-bold text-lg">
+                                <i data-lucide="calendar" class="w-4 h-4 text-cyber-primary"></i>
+                                ${display}
+                            </div>
+                        </div>
+                        <div>
+                            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">ESTADO ACTUAL</p>
+                            ${state === 'vencido'
+                        ? `<div class="px-3 py-1 rounded-full bg-red-50 border border-red-200 text-red-600 text-xs font-bold flex items-center gap-1 shadow-sm"><i data-lucide="alert-triangle" class="w-3 h-3"></i> VENCIDO (>3 AÑOS)</div>`
+                        : state === 'peligro'
+                            ? `<div class="px-3 py-1 rounded-full bg-orange-50 border border-orange-200 text-orange-600 text-xs font-bold flex items-center gap-1 shadow-sm"><i data-lucide="clock" class="w-3 h-3"></i> EN PELIGRO (< 6 MESES)</div>`
+                            : `<div class="px-3 py-1 rounded-full bg-green-50 border border-green-200 text-green-600 text-xs font-bold flex items-center gap-1 shadow-sm"><i data-lucide="check-circle" class="w-3 h-3"></i> VIGENTE</div>`
+                    }
+                        </div>
+                    </div>
+                `;
+                if (highlightText && item.t === highlightText) {
+                    docElement.classList.add('ring-4', 'ring-yellow-400', 'animate-pulse');
+                    setTimeout(() => { docElement.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 500);
+                }
+                container.appendChild(docElement);
+            });
+            dom.diagramCanvas.appendChild(container);
+        }
+
+        function filterByDocumentType(code, name, chartData) { if (!chartData) return; let sections = []; if (chartData.planificacion || chartData.operacion || chartData.evidencia) { sections = ['planificacion', 'operacion', 'evidencia']; } else { sections = ['captura', 'informes', 'consulta', 'actualizacion']; } let allDocuments = []; sections.forEach(section => { if (chartData[section] && chartData[section].length > 0) { chartData[section].forEach(item => { allDocuments.push(item); }); } }); const filteredDocs = allDocuments.filter(doc => { const mappedCode = mapCodeToLegend(doc.c); return mappedCode === code; }); const baseTitle = dom.diagramTitle.getAttribute('data-base-title') || dom.diagramTitle.textContent; dom.diagramTitle.innerHTML = ` ${baseTitle} <span class="ml-3 px-3 py-1 rounded-full text-sm font-bold bg-slate-700 text-white"> ${name}: ${filteredDocs.length} documento${filteredDocs.length !== 1 ? 's' : ''} </span> `; dom.diagramCanvas.innerHTML = ''; renderFilteredDocuments(filteredDocs); }
+
+        function renderFilteredDocuments(documents) {
+            const container = document.createElement('div');
+            container.className = "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 p-8";
+            documents.sort((a, b) => {
+                const codeA = a.t.match(/\(([^)]+)\)/);
+                const codeB = b.t.match(/\(([^)]+)\)/);
+                if (codeA && codeB) { return codeA[1].localeCompare(codeB[1]); }
+                return 0;
+            });
+            documents.forEach((item) => {
+                const mappedCode = mapCodeToLegend(item.c);
+                const style = LEGEND_STYLES[mappedCode] || LEGEND_STYLES['GEN'];
+
+                // Calcular Estado usando la función helper (con rawType)
+                const { state, display } = getDocumentState(item.d, item.rawType);
+
+                const docElement = document.createElement('div');
+                let borderClass = style.border;
+                // Removed red border here too
+
+                docElement.className = `relative transition-all duration-300 cursor-pointer group border-2 ${borderClass} ${style.bg} rounded-lg p-4 hover:scale-105 hover:shadow-lg h-32 flex items-center overflow-hidden`;
+
+                let statusIconHtml = '';
+                if (state === 'vencido') {
+                    statusIconHtml = `<img src="vencido.png" class="absolute top-2 right-2 w-8 h-8 z-10 drop-shadow-sm" title="Vencido" alt="Vencido">`;
+                } else if (state === 'peligro') {
+                    statusIconHtml = `<img src="peligro.png" class="absolute top-2 right-2 w-8 h-8 z-10 drop-shadow-sm" title="En Peligro" alt="Peligro">`;
+                }
+
+                docElement.innerHTML = ` 
+                    ${statusIconHtml}
+                    <div class="flex items-start gap-3 w-full transition-opacity duration-300 group-hover:opacity-10"> 
+                        <div class="w-3 h-3 rounded-full ${style.color} ring-2 ring-white flex-shrink-0 mt-1"></div> 
+                        <div class="flex-1 overflow-hidden pr-6"> 
+                            <div class="text-sm font-semibold text-slate-800 leading-snug line-clamp-4"> ${item.t.replace(/\n/g, '<br>')} </div> 
+                        </div> 
+                    </div>
+                    
+                    <!-- HOVER OVERLAY -->
+                    <div class="absolute inset-0 bg-white/95 backdrop-blur-sm z-20 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex flex-col items-center justify-center p-2 text-center">
+                        <div class="mb-2">
+                            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">FECHA DE EMISIÓN</p>
+                            <div class="flex items-center justify-center gap-2 text-slate-700 font-tech font-bold text-lg">
+                                <i data-lucide="calendar" class="w-4 h-4 text-cyber-primary"></i>
+                                ${display}
+                            </div>
+                        </div>
+                        <div>
+                            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">ESTADO ACTUAL</p>
+                            ${state === 'vencido'
+                        ? `<div class="px-3 py-1 rounded-full bg-red-50 border border-red-200 text-red-600 text-xs font-bold flex items-center gap-1 shadow-sm"><i data-lucide="alert-triangle" class="w-3 h-3"></i> VENCIDO (>3 AÑOS)</div>`
+                        : state === 'peligro'
+                            ? `<div class="px-3 py-1 rounded-full bg-orange-50 border border-orange-200 text-orange-600 text-xs font-bold flex items-center gap-1 shadow-sm"><i data-lucide="clock" class="w-3 h-3"></i> EN PELIGRO (< 6 MESES)</div>`
+                            : `<div class="px-3 py-1 rounded-full bg-green-50 border border-green-200 text-green-600 text-xs font-bold flex items-center gap-1 shadow-sm"><i data-lucide="check-circle" class="w-3 h-3"></i> VIGENTE</div>`
+                    }
+                        </div>
+                    </div>
+                `;
+                container.appendChild(docElement);
+            });
+            if (documents.length === 0) {
+                container.innerHTML = ` <div class="col-span-full text-center py-12"> <p class="text-slate-400 text-lg">No se encontraron documentos de este tipo</p> </div> `;
+            }
+            dom.diagramCanvas.appendChild(container);
+            lucide.createIcons();
+        }
+
+        function goHome() {
+            // Ocultar view-stats si está abierto
+            const stats = document.getElementById('view-stats');
+            stats.classList.add('opacity-0', 'pointer-events-none', 'translate-x-20');
+            stats.classList.remove('z-30');
+
+            renderLegend('process'); dom.viewHome.classList.add('z-30'); dom.viewHome.classList.remove('opacity-0', 'pointer-events-none', 'scale-150'); dom.viewSubmodules.classList.remove('z-30'); dom.viewSubmodules.classList.add('opacity-0', 'pointer-events-none', 'translate-y-10', 'scale-95'); dom.viewDiagram.classList.add('opacity-0', 'pointer-events-none', 'translate-x-20'); dom.crumbModuleContainer.classList.add('hidden'); dom.crumbProcessContainer.classList.add('hidden'); document.getElementById('search-nav').classList.add('hidden'); currentSearchMatches = []; currentMatchIndex = 0; renderOrbitSystem(); lucide.createIcons(); document.getElementById('view-crud').classList.add('opacity-0', 'pointer-events-none', '-translate-y-10'); document.getElementById('view-crud').classList.remove('z-30');
+        }
+        function goBackToSubmodules() { renderLegend('process'); dom.viewSubmodules.classList.remove('opacity-0', 'pointer-events-none', 'scale-95'); dom.viewDiagram.classList.add('opacity-0', 'pointer-events-none', 'translate-x-20'); dom.crumbProcessContainer.classList.add('hidden'); }
+        function handleSearch(e) { if (e.key === 'Enter') { const query = e.target.value.toLowerCase().trim(); if (!query) return; currentSearchMatches = []; currentMatchIndex = 0; for (const [subId, chartData] of Object.entries(DATA.charts)) { const sections = ['captura', 'informes', 'consulta', 'actualizacion', 'planificacion', 'operacion', 'evidencia']; for (const section of sections) { if (chartData[section]) { chartData[section].forEach(item => { if (item.t.toLowerCase().includes(query)) { const modId = subId.split('.')[0]; const subList = DATA.submodules[modId]; const foundSub = subList ? subList.find(s => s.id === subId) : null; if (foundSub) { currentSearchMatches.push({ modId: modId, subObj: foundSub, highlightText: item.t }); } } }); } } } if (currentSearchMatches.length > 0) { updateSearchNav(); navigateToMatch(0); } else { e.target.classList.add('border-red-500', 'ring-red-500'); setTimeout(() => e.target.classList.remove('border-red-500', 'ring-red-500'), 1000); document.getElementById('search-nav').classList.add('hidden'); } } }
+        function updateSearchNav() { const nav = document.getElementById('search-nav'); const counter = document.getElementById('search-counter'); if (currentSearchMatches.length > 1) { nav.classList.remove('hidden'); counter.textContent = `${currentMatchIndex + 1}/${currentSearchMatches.length}`; } else { nav.classList.add('hidden'); } }
+        function navSearch(direction) { if (currentSearchMatches.length === 0) return; currentMatchIndex += direction; if (currentMatchIndex < 0) currentMatchIndex = currentSearchMatches.length - 1; if (currentMatchIndex >= currentSearchMatches.length) currentMatchIndex = 0; updateSearchNav(); navigateToMatch(currentMatchIndex); }
+        function navigateToMatch(index) { const match = currentSearchMatches[index]; const moduleObj = DATA.modules.find(m => m.id === match.modId); if (moduleObj) { if (currentModule !== moduleObj) { openModule(moduleObj); } setTimeout(() => { openDiagram(match.subObj, match.highlightText); }, 100); } }
+
+        // --- LÓGICA CRUD ---
+        let TABLE_HEADERS = []; let TABLE_DATA = []; let IS_EDITING = false; let EDIT_ID = null;
+        function openCrudView() {
+            // Ocultar view-stats si está abierto
+            const stats = document.getElementById('view-stats');
+            stats.classList.add('opacity-0', 'pointer-events-none', 'translate-x-20');
+            stats.classList.remove('z-30');
+
+            document.getElementById('view-home').classList.add('opacity-0', 'pointer-events-none', 'scale-150'); document.getElementById('view-submodules').classList.add('opacity-0', 'pointer-events-none', 'translate-y-10', 'scale-95'); document.getElementById('view-diagram').classList.add('opacity-0', 'pointer-events-none', 'translate-x-20'); document.getElementById('crumb-module-container').classList.add('hidden'); const view = document.getElementById('view-crud'); view.classList.remove('opacity-0', 'pointer-events-none', '-translate-y-10', 'scale-95'); view.classList.add('z-30'); const crumbProcess = document.getElementById('crumb-process-container'); crumbProcess.classList.remove('hidden'); document.getElementById('crumb-process').textContent = "GESTIÓN DB"; /* loadCrudData se llamó en init, usamos global */ if (TABLE_DATA.length > 0) { renderTableHeaders(); renderTableRows(TABLE_DATA); setStatus(`${TABLE_DATA.length} registros cargados.`); } else { loadCrudData(); }
+        }
+        async function loadCrudData() { setLoading(true); try { const response = await fetch(API_URL); const json = await response.json(); if (json.status === 'success') { TABLE_DATA = json.data; if (TABLE_DATA.length > 0) { TABLE_HEADERS = Object.keys(TABLE_DATA[0]); renderTableHeaders(); renderTableRows(TABLE_DATA); } else { document.getElementById('crud-table-body').innerHTML = '<tr><td colspan="100" class="text-center py-8 text-slate-400">No hay datos disponibles</td></tr>'; } setStatus(`${TABLE_DATA.length} registros cargados.`); } else { alert('Error del servidor: ' + json.message); } } catch (error) { console.error(error); alert('Error al conectar con la API. Verifica tu conexión o permisos.'); } finally { setLoading(false); } }
+        function renderTableHeaders() { const thead = document.getElementById('crud-table-head'); let html = '<tr>'; TABLE_HEADERS.forEach(h => { html += `<th>${h}</th>`; }); html += '<th class="text-right">Acciones</th></tr>'; thead.innerHTML = html; }
+        function renderTableRows(data) { const tbody = document.getElementById('crud-table-body'); tbody.innerHTML = ''; data.forEach((row, index) => { let tr = document.createElement('tr'); tr.className = "hover:bg-slate-50 transition-colors border-b border-slate-100"; let html = ''; TABLE_HEADERS.forEach(h => { let val = row[h]; if (typeof val === 'string' && val.length > 50) val = val.substring(0, 50) + '...'; html += `<td class="py-3 px-4 text-xs text-slate-600">${val}</td>`; }); const rowId = row['CODIGO'] || row['id'] || row[TABLE_HEADERS[0]]; html += ` <td class="py-3 px-4 text-right flex justify-end gap-2"> <button onclick="prepareEdit(${index})" class="p-1.5 rounded-full bg-blue-50 text-blue-600 hover:bg-blue-100" title="Editar"> <i data-lucide="edit-2" class="w-3 h-3"></i> </button> <button onclick="deleteRecord('${rowId}')" class="p-1.5 rounded-full bg-red-50 text-red-600 hover:bg-red-100" title="Eliminar"> <i data-lucide="trash-2" class="w-3 h-3"></i> </button> </td> `; tr.innerHTML = html; tbody.appendChild(tr); }); lucide.createIcons(); }
+        function showCreateModal() { IS_EDITING = false; EDIT_ID = null; document.getElementById('modal-title').textContent = "Nuevo Registro"; buildForm(); toggleModal(true); }
+        function prepareEdit(index) { IS_EDITING = true; const row = TABLE_DATA[index]; EDIT_ID = row['CODIGO'] || row['id']; document.getElementById('modal-title').textContent = `Editar: ${EDIT_ID}`; buildForm(); TABLE_HEADERS.forEach(h => { const input = document.getElementById(`input-${h}`); if (input) input.value = row[h]; }); toggleModal(true); }
+        function buildForm() { const form = document.getElementById('crud-form'); form.innerHTML = ''; TABLE_HEADERS.forEach(h => { const div = document.createElement('div'); div.innerHTML = ` <label class="block text-xs font-bold text-slate-500 uppercase mb-1">${h}</label> <input type="text" id="input-${h}" name="${h}" class="w-full bg-slate-50 border border-slate-200 rounded p-2 text-sm text-slate-700 focus:outline-none focus:border-cyber-secondary focus:bg-white transition-colors"> `; form.appendChild(div); }); }
+        async function submitForm() { let formData = {}; TABLE_HEADERS.forEach(h => { formData[h] = document.getElementById(`input-${h}`).value; }); const action = IS_EDITING ? 'update' : 'create'; const payload = { action: action, data: formData }; if (IS_EDITING) payload.id = EDIT_ID; setLoading(true); toggleModal(false); try { const response = await fetch(API_URL, { method: 'POST', body: JSON.stringify(payload) }); const json = await response.json(); if (json.status === 'success') { alert('Operación exitosa'); loadCrudData(); } else { alert('Error: ' + json.message); setLoading(false); } } catch (e) { console.error(e); alert('Error al guardar datos. Revisa la consola.'); setLoading(false); } }
+        async function deleteRecord(id) { if (!confirm(`¿Estás seguro de eliminar el registro ${id}?`)) return; setLoading(true); try { const response = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ action: 'delete', id: id }) }); const json = await response.json(); if (json.status === 'success') { loadCrudData(); } else { alert('Error: ' + json.message); setLoading(false); } } catch (e) { console.error(e); setLoading(false); } }
+        function toggleModal(show) { const modal = document.getElementById('crud-modal'); const content = document.getElementById('crud-modal-content'); if (show) { modal.classList.remove('hidden'); setTimeout(() => { modal.classList.remove('opacity-0'); content.classList.remove('scale-95'); content.classList.add('scale-100'); }, 10); } else { modal.classList.add('opacity-0'); content.classList.remove('scale-100'); content.classList.add('scale-95'); setTimeout(() => modal.classList.add('hidden'), 300); } }
+        function closeCrudModal() { toggleModal(false); }
+        function setLoading(isLoading) { const loader = document.getElementById('crud-loader'); const status = document.getElementById('crud-status'); if (isLoading) { loader.classList.remove('hidden'); status.textContent = "Procesando solicitud..."; status.className = "text-xs font-bold text-cyber-secondary px-2 animate-pulse"; } else { loader.classList.add('hidden'); status.className = "text-xs font-bold text-slate-400 px-2"; } }
+        function setStatus(msg) { document.getElementById('crud-status').textContent = msg; }
+        function searchTable() { const term = document.getElementById('crud-search').value.toLowerCase(); const filtered = TABLE_DATA.filter(row => { return Object.values(row).some(val => String(val).toLowerCase().includes(term)); }); renderTableRows(filtered); }
+
+        const style = document.createElement('style');
+        style.innerHTML = `
+            @keyframes fadeInUp {
+                from { opacity: 0; transform: translateY(20px); }
+                to { opacity: 1; transform: translateY(0); }
+            }
+        `;
+        document.head.appendChild(style);
+
+        // --- FUNCIONES DEL TABLERO GERENCIAL (AÑADIDAS) ---
+
+        function openStatsView() {
+            // Ocultar otras vistas
+            document.getElementById('view-home').classList.add('opacity-0', 'pointer-events-none', 'scale-150');
+            document.getElementById('view-submodules').classList.add('opacity-0', 'pointer-events-none', 'translate-y-10', 'scale-95');
+            document.getElementById('view-diagram').classList.add('opacity-0', 'pointer-events-none', 'translate-x-20');
+            document.getElementById('view-crud').classList.add('opacity-0', 'pointer-events-none', '-translate-y-10');
+            document.getElementById('view-crud').classList.remove('z-30');
+
+            dom.crumbModuleContainer.classList.add('hidden');
+            dom.crumbProcessContainer.classList.add('hidden');
+
+            // Mostrar vista de estadísticas
+            const viewStats = document.getElementById('view-stats');
+            viewStats.classList.remove('opacity-0', 'pointer-events-none', 'translate-x-20');
+            viewStats.classList.add('z-30');
+
+            // Cargar datos si no existen
+            if (TABLE_DATA.length === 0) {
+                loadDataForApp().then(generateCharts);
+            } else {
+                generateCharts();
+            }
+        }
+
+
+        function generateCharts() {
+            document.getElementById('total-docs-badge').textContent = TABLE_DATA.length;
+
+            const summary = {}, stats = { 'Vigente': 0, 'En Peligro': 0, 'Vencido': 0 }, procs = {}, years = {};
+            let dbVigencia = { 'Total Vigentes': 0, 'Total En Peligro': 0, 'Total Vencidos': 0 };
+            let publicationStats = { 'Publicado': 0, 'Pendiente de Publicación': 0 };
+            const monthlyStats = []; // Array para almacenar filas de la tabla mensual
+
+            // --- NUEVO: Array para almacenar el Resumen Detallado ---
+            const processSummaryMap = new Map();
+
+            // Helper to find key
+            const findKey = (obj, keyword) => {
+                if (!obj || !keyword) return null;
+                const keys = Object.keys(obj);
+                // Exact
+                if (obj[keyword] !== undefined) return keyword;
+                // Fuzzy
+                const lowerKey = keyword.toLowerCase().trim();
+                return keys.find(k => k.toLowerCase().trim() === lowerKey);
+            };
+
+            TABLE_DATA.forEach(row => {
+                // 1. Monthly Stats
+                if (row['enero'] || row['Enero'] || row['% Cumplimiento']) {
+                    monthlyStats.push(row);
+                    return;
+                }
+
+                // 2. Summary Extraction
+                // Buscamos columnas específicas
+                // NUEVO: Prioridad a 'PROCESO 2' para el resumen
+                const proc2Key = findKey(row, 'PROCESO 2');
+                const effKey = findKey(row, 'EFECTIVIDAD');
+
+                if (proc2Key && row[proc2Key]) {
+                    const procName = row[proc2Key].trim();
+
+                    // Evitar filas vacías o encabezados repetidos si los hubiera
+                    if (procName && procName.toUpperCase() !== 'PROCESO 2') {
+                        const vigKey = findKey(row, 'VIGENTE');
+                        const venKey = findKey(row, 'VENCIDO');
+                        const pelKey = findKey(row, 'EN PELIGRO');
+                        const totKey = findKey(row, 'TOTAL');
+
+                        // Calcular valores
+                        const vigente = parseInt(row[vigKey]) || 0;
+                        const vencido = parseInt(row[venKey]) || 0;
+                        const peligro = parseInt(row[pelKey]) || 0;
+                        const total = parseInt(row[totKey]) || 0;
+
+                        // Calcular Efectividad: (Vigente / Total) * 100
+                        let effectiveness = 0;
+                        if (total > 0) {
+                            effectiveness = (vigente / total) * 100;
+                        }
+                        // Formato: "XX.XX%"
+                        const effectivenessStr = effectiveness.toLocaleString('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
+
+                        if (!processSummaryMap.has(procName)) {
+                            processSummaryMap.set(procName, {
+                                proceso: procName,
+                                vigente: vigente,
+                                vencido: vencido,
+                                peligro: peligro,
+                                total: total,
+                                efectividad: effectivenessStr
+                            });
+                        }
+                    }
+                }
+
+                // 3. Logic for Charts (Standard Docs)
+                // ... (existing logic) ...
+                let d = row['FECHA'] || row['Fecha'] || row['fecha_aprobacion'] || row['Emision'] || "";
+                if (!d && row['ANO'] && row['MES'] && row['DIA']) {
+                    d = `${row['ANO']}-${row['MES']}-${row['DIA']}`;
+                }
+                const type = (row['TIPO DOCUMENTO'] || row['TIPO'] || 'OTRO').trim();
+                let proc = (row['PROCESO'] || row['SUBPROCESO'] || 'GENERAL').trim().toUpperCase();
+                proc = proc.replace(/^\d+(\.\d+)*\s*/, '');
+
+                const status = getDocumentState(d, type);
+
+                if (row['INDICADOR'] && row['FORMULA INDICADOR']) {
+                    const indKey = String(row['INDICADOR']).trim();
+                    let valStr = String(row['FORMULA INDICADOR']);
+                    valStr = valStr.replace(/\./g, '').replace(',', '.');
+                    const valNum = parseInt(valStr) || 0;
+
+                    if (indKey === 'Total Vigentes') dbVigencia['Total Vigentes'] = valNum;
+                    if (indKey === 'Total En Peligro') dbVigencia['Total En Peligro'] = valNum;
+                    if (indKey === 'Total Vencidos') dbVigencia['Total Vencidos'] = valNum;
+                }
+
+                // Count publication status
+                const estadoKey = findKey(row, 'ESTADO');
+                if (estadoKey) {
+                    const estado = String(row[estadoKey]).trim();
+                    if (estado.toLowerCase().includes('publicado') && !estado.toLowerCase().includes('pendiente')) {
+                        publicationStats['Publicado']++;
+                    } else if (estado.toLowerCase().includes('pendiente')) {
+                        publicationStats['Pendiente de Publicación']++;
+                    }
+                }
+
+                if (!summary[type]) summary[type] = { total: 0, v: 0, p: 0, e: 0 };
+                summary[type].total++;
+                if (status.state === 'vigente') summary[type].v++;
+                if (status.state === 'peligro') summary[type].p++;
+                if (status.state === 'vencido') summary[type].e++;
+
+                if (proc) procs[proc] = (procs[proc] || 0) + 1;
+
+                if (d) {
+                    const parts = d.split('-');
+                    if (parts.length === 3) {
+                        const y = parts[0];
+                        years[y] = (years[y] || 0) + 1;
+                    }
+                }
+            });
+
+            // --- RENDERIZAR TABLA MENSUAL ---
+            const monthlyContainer = document.getElementById('monthly-stats-container');
+            const monthlyBody = document.getElementById('monthly-table-body');
+            monthlyBody.innerHTML = '';
+
+            if (monthlyStats.length > 0) {
+                monthlyContainer.classList.remove('hidden');
+
+                // Función auxiliar para obtener valor limpio y color
+                const getVal = (row, key) => {
+                    let v = row[key] || row[key.charAt(0).toUpperCase() + key.slice(1)] || ""; // intenta 'enero' o 'Enero'
+                    if (v === undefined || v === null) return { val: '-', color: 'text-slate-300' };
+                    // Limpiar porcentaje
+                    let num = parseFloat(String(v).replace('%', '').replace(',', '.'));
+
+                    let colorClass = 'text-slate-600';
+                    let bgClass = '';
+
+                    if (!isNaN(num)) {
+                        if (num >= 90) { colorClass = 'text-green-600 font-bold'; bgClass = 'bg-green-50'; }
+                        else if (num >= 70) { colorClass = 'text-orange-500 font-bold'; bgClass = 'bg-orange-50'; }
+                        else if (num < 70) { colorClass = 'text-red-500 font-bold'; bgClass = 'bg-red-50'; }
+                        return { val: v, color: colorClass, bg: bgClass };
+                    }
+                    return { val: v, color: 'text-slate-500', bg: '' };
+                };
+
+                const months = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+                monthlyStats.forEach(row => {
+                    let tr = document.createElement('tr');
+                    tr.className = "hover:bg-slate-50 border-b border-slate-100 transition-colors";
+
+                    // Proceso (Sticky)
+                    let procName = row['proceso'] || row['PROCESO'] || 'General';
+                    let itemName = row['item'] || row['ITEM'] || 'Indicador';
+                    let totalVal = getVal(row, '% Cumplimiento');
+
+                    let html = `
+                        <td class="p-3 sticky left-0 bg-white border-r border-slate-200 shadow-sm z-10 font-bold text-slate-700 text-[10px] uppercase truncate max-w-[12rem]" title="${procName}">${procName}</td>
+                        <td class="p-3 text-[10px] text-slate-500 border-r border-slate-200 truncate max-w-[8rem]" title="${itemName}">${itemName}</td>
+                    `;
+
+                    months.forEach(m => {
+                        const cellData = getVal(row, m);
+                        html += `<td class="p-2 text-center text-[10px] ${cellData.color} ${cellData.bg} border-r border-slate-50">${cellData.val}</td>`;
+                    });
+
+                    html += `<td class="p-2 text-center font-bold text-[10px] border-l border-slate-200 ${totalVal.color} ${totalVal.bg}">${totalVal.val}</td>`;
+
+                    tr.innerHTML = html;
+                    monthlyBody.appendChild(tr);
+                });
+            } else {
+                monthlyContainer.classList.add('hidden'); // Ocultar si no hay datos
+            }
+
+
+            // 1. Gráfico de Estado
+            const labelsVigencia = ['Vigente', 'En Peligro', 'Vencido'];
+            const dataVigencia = [
+                dbVigencia['Total Vigentes'],
+                dbVigencia['Total En Peligro'],
+                dbVigencia['Total Vencidos']
+            ];
+
+            renderChart('chartStatus', 'doughnut', labelsVigencia, dataVigencia, ['#10b981', '#f59e0b', '#ef4444']);
+
+            // 1.5 Gráfico de Estado de Publicación
+            const labelsPublication = ['Publicado', 'Pendiente de Publicación'];
+            const dataPublication = [
+                publicationStats['Publicado'],
+                publicationStats['Pendiente de Publicación']
+            ];
+
+            renderChart('chartPublication', 'doughnut', labelsPublication, dataPublication, ['#8b5cf6', '#f59e0b']);
+
+            // 2. Gráfico por Tipos (Barras Horizontales)
+            const sTypes = Object.entries(summary).sort((a, b) => b[1].total - a[1].total);
+            renderChartBar('chartTypes', sTypes.map(x => x[0]), sTypes.map(x => x[1].total));
+
+            // 3. Evolución
+            const sYears = Object.entries(years).sort((a, b) => a[0] - b[0]);
+            renderChart('chartEvolution', 'line', sYears.map(x => x[0]), sYears.map(x => x[1]), '#8b5cf6', true);
+
+            // 5. Tabla Resumen DETALLADO (NUEVA TABLA)
+            const tbody = document.getElementById('stats-table-body');
+            tbody.innerHTML = '';
+
+            // Ordenar por nombre de proceso
+            const sortedProcessSummary = Array.from(processSummaryMap.values()).sort((a, b) => a.proceso.localeCompare(b.proceso));
+
+            if (sortedProcessSummary.length > 0) {
+                sortedProcessSummary.forEach(item => {
+                    let rawVal = String(item.efectividad);
+
+                    // Parse for color logic
+                    let numVal = parseFloat(rawVal.replace(/[^0-9.,-]/g, '').replace(',', '.'));
+                    let effClass = "text-slate-600";
+
+                    if (!isNaN(numVal)) {
+                        if (numVal >= 90) effClass = "text-green-600";
+                        else if (numVal < 70) effClass = "text-red-500";
+                        else effClass = "text-orange-500";
+                    }
+
+                    tbody.innerHTML += `
+                        <tr class="hover:bg-slate-50 border-b border-slate-100 transition-colors">
+                            <td class="p-3 font-bold text-slate-700 text-xs">${item.proceso}</td>
+                            <td class="p-3 text-center text-green-600 bg-green-50/50 font-medium">${item.vigente}</td>
+                            <td class="p-3 text-center text-red-500 bg-red-50/50 font-bold">${item.vencido}</td>
+                            <td class="p-3 text-center text-orange-500 bg-orange-50/50 font-medium">${item.peligro}</td>
+                            <td class="p-3 text-center font-bold text-slate-700">${item.total}</td>
+                            <td class="p-3 text-center font-bold ${effClass}">${rawVal}</td>
+                        </tr>`;
+                });
+            } else {
+                tbody.innerHTML = `<tr><td colspan="6" class="p-4 text-center text-slate-400">No se encontraron datos de resumen de procesos.</td></tr>`;
+            }
+        }
+
+        function renderChart(id, type, labels, data, colors, fill = false, customOptions = {}) {
+            const ctx = document.getElementById(id);
+            if (!ctx) return;
+
+            // Destruir instancia previa si existe para evitar superposición
+            if (chartsInstance[id]) {
+                chartsInstance[id].destroy();
+            }
+
+            chartsInstance[id] = new Chart(ctx, {
+                type: type,
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Cantidad',
+                        data: data,
+                        backgroundColor: colors,
+                        borderColor: Array.isArray(colors) ? '#ffffff' : colors,
+                        borderWidth: 1,
+                        fill: fill,
+                        tension: 0.3,
+                        radius: (type === 'pie' || type === 'doughnut') ? '85%' : undefined
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: type !== 'bar',
+                            position: 'bottom',
+                            align: 'center',
+                            labels: {
+                                boxWidth: 10,
+                                padding: 12,
+                                font: {
+                                    size: 10
+                                }
+                            }
+                        }
+                    }
+                },
+                layout: {
+                    padding: 10
+                }
+            });
+        }
+
+        function generateColors(length) {
+            // Genera colores HSL variados
+            return Array.from({ length }, (_, i) => `hsl(${i * 360 / length}, 70%, 50%)`);
+        }
+
+        function renderChartBar(id, labels, data) {
+            const ctx = document.getElementById(id);
+            if (!ctx) return;
+
+            // Destruir instancia previa si existe
+            if (chartsInstance[id]) {
+                chartsInstance[id].destroy();
+            }
+
+            // Generar colores degradados para las barras
+            const colors = labels.map((_, i) => {
+                if (i < 3) return `#0f766e`; // Teal oscuro para los primeros 3
+                if (i < 6) return `#059669`; // Verde para los siguientes
+                if (i < 9) return `#84cc16`; // Lima para los siguientes
+                if (i < 12) return `#f59e0b`; // Naranja para los siguientes
+                if (i < 15) return `#dc2626`; // Rojo para los siguientes
+                return `#6b7280`; // Gris para el resto
+            });
+
+            chartsInstance[id] = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Cantidad',
+                        data: data,
+                        backgroundColor: colors,
+                        borderColor: '#ffffff',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    indexAxis: 'y', // Hace las barras horizontales
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function (context) {
+                                    return 'Cantidad: ' + context.parsed.x;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            grid: {
+                                display: true,
+                                color: '#e5e7eb'
+                            },
+                            ticks: {
+                                font: {
+                                    size: 10
+                                }
+                            }
+                        },
+                        y: {
+                            grid: {
+                                display: false
+                            },
+                            ticks: {
+                                font: {
+                                    size: 10,
+                                    weight: 'bold'
+                                },
+                                color: '#334155'
+                            }
+                        }
+                    },
+                    layout: {
+                        padding: {
+                            right: 50 // Espacio para las etiquetas
+                        }
+                    }
+                },
+                plugins: [{
+                    afterDatasetsDraw: function (chart) {
+                        const ctx = chart.ctx;
+                        chart.data.datasets.forEach((dataset, i) => {
+                            const meta = chart.getDatasetMeta(i);
+                            meta.data.forEach((bar, index) => {
+                                const data = dataset.data[index];
+                                ctx.fillStyle = '#334155';
+                                ctx.font = 'bold 11px Arial';
+                                ctx.textAlign = 'left';
+                                ctx.textBaseline = 'middle';
+                                const x = bar.x + 5;
+                                const y = bar.y;
+                                ctx.fillText(data, x, y);
+                            });
+                        });
+                    }
+                }]
+            });
+        }
+
+        // INICIAR EL SISTEMA
+        init();
+    </script>
+</body>
+
+</html>
